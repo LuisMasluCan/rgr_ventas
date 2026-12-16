@@ -3,4 +3,4 @@ export const formatCurrency = (amount: number) =>
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
-  }).format(amount)} dólares`;
+  }).format(amount)} (USD) Dólares americanos`;
