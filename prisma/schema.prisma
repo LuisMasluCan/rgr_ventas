@@ -30,6 +30,7 @@ model Maquinaria {
   imagenUrl       String           @map("imagen_url")
   fichaTecnicaUrl String?          @map("ficha_tecnica_url")
   fotosDetalle    String[]         @default([]) @map("fotos_detalle")
+  descripcionesFotos String[]      @default([]) @map("descripciones_fotos")
   motor           String
   potencia        Decimal          @db.Decimal(8, 2)
   peso            Decimal?         @db.Decimal(10, 2)

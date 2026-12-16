@@ -42,6 +42,17 @@ function imageArray(value: unknown): string[] {
   return value;
 }
 
+function photoDescriptionArray(value: unknown, photoCount: number): string[] {
+  if (
+    !Array.isArray(value)
+    || value.length !== photoCount
+    || value.some((description) => typeof description !== "string" || description.length > 120)
+  ) {
+    throw new HttpError(400, 'El campo "descripcionesFotos" debe incluir un texto de hasta 120 caracteres por cada foto.');
+  }
+  return value.map((description: string) => description.trim());
+}
+
 function additionalSpecifications(value: unknown) {
   if (!Array.isArray(value)) {
     throw new HttpError(400, 'El campo "especificacionesAdicionales" debe contener títulos y valores de texto válidos.');
@@ -90,6 +101,10 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
     if (!Number.isInteger(quantity) || quantity < 0) {
       throw new HttpError(400, 'El campo "cantidad" debe ser un entero no negativo.');
     }
+    const photos = body.fotosDetalle === undefined ? [] : imageArray(body.fotosDetalle);
+    const photoDescriptions = body.descripcionesFotos === undefined
+      ? photos.map(() => "")
+      : photoDescriptionArray(body.descripcionesFotos, photos.length);
     const created = await prisma.maquinaria.create({ data: {
       nombre: requiredString(body, "nombre"),
       categoria: body.categoria === undefined ? "Maquinaria" : requiredString(body, "categoria"),
@@ -98,7 +113,8 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
       precio: requiredNumber(body, "precio", true),
       imagenUrl: requiredString(body, "imagenUrl"),
       fichaTecnicaUrl: ficha ?? null,
-      fotosDetalle: body.fotosDetalle === undefined ? [] : imageArray(body.fotosDetalle),
+      fotosDetalle: photos,
+      descripcionesFotos: photoDescriptions,
       cantidad: quantity,
       motor: requiredString(body, "motor"),
       potencia: requiredNumber(body, "potencia", true),
@@ -137,6 +153,7 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
     imagenUrl?: string;
     fichaTecnicaUrl?: string | null;
     fotosDetalle?: string[];
+    descripcionesFotos?: string[];
     cantidad?: number;
     motor?: string;
     precio?: number;
@@ -158,6 +175,13 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
     updates.fichaTecnicaUrl = body.fichaTecnicaUrl;
   }
   if (body.fotosDetalle !== undefined) updates.fotosDetalle = imageArray(body.fotosDetalle);
+  if (body.descripcionesFotos !== undefined) {
+    const photoCount = updates.fotosDetalle?.length
+      ?? (await prisma.maquinaria.findUniqueOrThrow({ where: { id }, select: { fotosDetalle: true } })).fotosDetalle.length;
+    updates.descripcionesFotos = photoDescriptionArray(body.descripcionesFotos, photoCount);
+  } else if (updates.fotosDetalle !== undefined) {
+    updates.descripcionesFotos = updates.fotosDetalle.map(() => "");
+  }
   if (body.cantidad !== undefined) updates.cantidad = requiredNumber(body, "cantidad");
   if (body.precio !== undefined) updates.precio = requiredNumber(body, "precio", true);
   if (body.potencia !== undefined) updates.potencia = requiredNumber(body, "potencia", true);

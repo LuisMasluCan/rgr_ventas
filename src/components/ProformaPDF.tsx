@@ -15,6 +15,27 @@ interface ProformaPDFProps {
   onSaveQuotation: (client: Client) => Promise<boolean>;
 }
 
+const issuers = {
+  selva: {
+    name: "RGR Selva Equipos y Maquinarias",
+    ruc: "20600270002",
+    address: "AV. CENTENARIO 797, PUCALLPA, UCAYALI",
+    phone: "949 200 900",
+    city: "Pucallpa",
+    tagline: "Equipos para el desarrollo de la Amazonía",
+  },
+  equipos: {
+    name: "RGR Equipos y Maquinarias",
+    ruc: "20600270002",
+    address: "JR. SANTA ROSA NRO. 376 CERCADO LIMA - LIMA - LIMA",
+    phone: "960 177 628",
+    city: "Lima",
+    tagline: "Equipos para el desarrollo del Perú",
+  },
+} as const;
+
+type IssuerId = keyof typeof issuers;
+
 export default function ProformaPDF({
   machine,
   clients,
@@ -27,11 +48,13 @@ export default function ProformaPDF({
 }: ProformaPDFProps) {
   const documentRef = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState(initialClientId);
+  const [issuerId, setIssuerId] = useState<IssuerId>("selva");
   const [description, setDescription] = useState(initialDescription);
   const [descriptionDirty, setDescriptionDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
   const client = clients.find((item) => item.id === clientId);
+  const issuer = issuers[issuerId];
   const isBackhoe = machine.name.trim().toLowerCase() === "mini retroexcavadora f312";
   const latestDescriptionRef = useRef(description);
   const descriptionDirtyRef = useRef(false);
@@ -176,6 +199,14 @@ export default function ProformaPDF({
             {clients.map((item) => <option key={item.id} value={item.id}>{item.company} — {item.name}</option>)}
           </select>
           : <p className="text-sm text-amber-700">Registra un cliente para generar esta cotización.</p>}
+        <label htmlFor="issuer" className="text-sm font-semibold text-slate-600">Empresa emisora</label>
+        <select id="issuer" value={issuerId} onChange={(event) => {
+          const value = event.target.value;
+          if (value === "selva" || value === "equipos") setIssuerId(value);
+        }} className="min-w-60 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-green-400 focus:ring-2 focus:ring-green-100">
+          <option value="selva">RGR Selva Equipos y Maquinarias</option>
+          <option value="equipos">RGR Equipos y Maquinarias</option>
+        </select>
         <span className="text-sm text-slate-400">{machine.name} · {formatCurrency(machine.price)}</span>
       </div>
 
@@ -203,12 +234,12 @@ export default function ProformaPDF({
           <div className="flex items-start justify-between gap-4 border-b-2 border-corporate-blue pb-6 print:pb-3">
             <div>
               <img src="/logo-rgr.png" alt="RGR Vehículos y Maquinarias" className="h-auto w-[215px] object-contain print:w-[180px]" />
-              <p className="mt-4 text-xs leading-5 text-slate-500 print:mt-2 print:leading-4">Equipos para el desarrollo de la Amazonía<br />Pucallpa, Ucayali — Perú</p>
+              <p className="mt-4 text-xs leading-5 text-slate-500 print:mt-2 print:leading-4">{issuer.tagline}<br />{issuer.city}{issuerId === "selva" ? ", Ucayali — Perú" : " — Perú"}</p>
             </div>
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-corporate-green">Documento comercial</p>
               <h2 className="mt-2 text-xl font-bold text-corporate-blue">{quotationNumber}</h2>
-              <p className="mt-2 text-xs text-slate-500">Pucallpa, {today}</p>
+              <p className="mt-2 text-xs text-slate-500">{issuer.city}, {today}</p>
             </div>
           </div>
 
@@ -221,8 +252,10 @@ export default function ProformaPDF({
             </div>
             <div className="border-l border-slate-200 pl-6">
               <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Emitido por</p>
-              <p className="mt-3 text-sm font-bold text-slate-800">RGR Selva Equipos y Maquinarias</p>
-              <p className="mt-1 text-xs text-slate-600">RUC: 20600270002</p>
+              <p className="mt-3 text-sm font-bold text-slate-800">{issuer.name}</p>
+              <p className="mt-1 text-xs text-slate-600">RUC: {issuer.ruc}</p>
+              <p className="mt-1 text-xs text-slate-600">Dirección: {issuer.address}</p>
+              <p className="mt-1 text-xs text-slate-600">Teléfono: {issuer.phone}</p>
               <p className="mt-1 text-xs text-slate-600">Moneda: Dólares americanos (USD)</p>
               <p className="mt-1 text-xs text-slate-600">Vendedor: Área comercial</p>
             </div>
@@ -230,11 +263,11 @@ export default function ProformaPDF({
 
           <div className="mt-9 print:mt-5">
             <p className="mb-3 text-xs font-bold uppercase tracking-widest text-corporate-blue print:mb-2">Detalle de la oferta</p>
-            <div className="grid grid-cols-[0.85fr_1.15fr] gap-4 print:gap-3">
-              <div className="min-h-[14rem] overflow-hidden rounded-lg border border-gray-200 bg-white print:min-h-[38mm]">
-                <img src={machine.image} alt={machine.name} className="h-full w-full object-contain" />
-              </div>
-              <table className="h-fit w-full border-collapse text-left text-xs">
+            <figure className="mb-4 overflow-hidden rounded-lg border border-slate-200 bg-white print:mb-2">
+              <img src={machine.image} alt={machine.name} className="mx-auto max-h-[430px] w-full object-contain print:max-h-[80mm]" />
+              <figcaption className="py-1 text-center text-[10px] text-slate-500">Fotografía referencial</figcaption>
+            </figure>
+            <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="bg-corporate-blue text-white">
                     <th className="rounded-l-lg px-3 py-3 font-semibold print:px-2 print:py-2">Especificación</th>
@@ -260,8 +293,7 @@ export default function ProformaPDF({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </table>
             <div className="mt-4 flex items-center justify-between rounded-xl bg-blue-50 px-5 py-4 print:mt-3 print:px-4 print:py-3">
               <p className="text-xs font-bold uppercase tracking-wide text-corporate-blue">Precio total de la oferta</p>
               <p className="text-xl font-bold text-corporate-blue">{formatCurrency(machine.price)}</p>
@@ -276,7 +308,7 @@ export default function ProformaPDF({
           <p className="mt-8 text-xs leading-5 text-slate-500 print:mt-4 print:leading-4">Agradecemos su preferencia. Quedamos atentos a cualquier consulta sobre esta propuesta comercial.</p>
 
           <div className="proforma-footer mt-12 border-t border-slate-200 pt-4 text-center print:absolute print:bottom-[6mm] print:left-[16mm] print:right-[16mm] print:mt-0 print:pt-2">
-            <p className="text-[9px] font-medium tracking-wide text-slate-500">RGR SELVA · RUC 20600270002 · AV. CENTENARIO 797 · CEL. 949 200 900</p>
+            <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
           </div>
           </div>
           <div className="technical-page relative flex h-[1123px] w-full flex-col bg-white shadow-md print:box-border print:h-[297mm] print:w-[210mm] print:shadow-none">
@@ -291,7 +323,7 @@ export default function ProformaPDF({
               ? <img src={machine.imagenFichaTecnica} alt={`Ficha técnica detallada de ${machine.name}`} className="technical-sheet h-[980px] w-full object-contain print:h-[250mm] print:max-h-[250mm]" />
               : <p className="flex flex-1 items-center justify-center px-8 text-center text-sm text-slate-400 print:text-slate-500">No se ha cargado una ficha técnica para {machine.name}.</p>}
             <div className="proforma-footer absolute bottom-4 left-6 right-6 border-t border-slate-200 pt-2 text-center print:bottom-[6mm] print:left-[12mm] print:right-[12mm] print:pt-2">
-              <p className="text-[9px] font-medium tracking-wide text-slate-500">RGR SELVA · RUC 20600270002 · AV. CENTENARIO 797 · CEL. 949 200 900</p>
+              <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
             </div>
           </div>
           {machine.photos && machine.photos.length > 0 && <div className="gallery-page relative flex h-[1123px] w-full flex-col bg-white p-8 shadow-md print:box-border print:h-[297mm] print:w-[210mm] print:px-[12mm] print:py-[8mm] print:shadow-none">
@@ -304,18 +336,20 @@ export default function ProformaPDF({
             </div>
             <div className="gallery-content flex min-h-0 flex-1 flex-col gap-3 pt-4 print:gap-[3mm] print:pt-[3mm]">
               {machine.photos[6] && <figure className="gallery-store flex h-[270px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50 print:h-[65mm] print:rounded-md">
-                <img src={machine.photos[6]} alt="Foto del local de RGR Selva" className="h-0 min-h-0 w-full flex-1 bg-white p-3 object-contain" />
+                <img src={machine.photos[6]} alt={machine.photoDescriptions?.[6]?.trim() || "Foto del local"} className="h-0 min-h-0 w-full flex-1 bg-white p-3 object-contain" />
+                {machine.photoDescriptions?.[6]?.trim() && <figcaption className="shrink-0 px-3 py-1.5 text-center text-xs text-slate-600 print:py-1 print:text-[9px]">{machine.photoDescriptions[6].trim()}</figcaption>}
               </figure>}
               <div className={`gallery-detail-grid grid min-h-0 flex-1 grid-cols-2 gap-3 print:gap-[3mm]${machine.photos[6] ? " has-store-photo" : ""}`}>
                 {machine.photos.slice(0, 6).map((photo, index) => (
                   <figure key={`${index}-${photo.slice(0, 30)}`} className="detail-photo flex min-h-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-slate-50 print:rounded-md">
-                    <img src={photo} alt={`${machine.name}: ${["Frontal", "Posterior", "Lateral izquierda", "Lateral derecha", "Interior 1", "Interior 2"][index]}`} className="h-0 min-h-0 w-full flex-1 bg-white p-3 object-contain" />
+                    <img src={photo} alt={machine.photoDescriptions?.[index]?.trim() || `${machine.name}: ${["Frontal", "Posterior", "Lateral izquierda", "Lateral derecha", "Interior 1", "Interior 2"][index]}`} className="h-0 min-h-0 w-full flex-1 bg-white p-3 object-contain" />
+                    {machine.photoDescriptions?.[index]?.trim() && <figcaption className="shrink-0 px-3 py-1.5 text-center text-xs text-slate-600 print:py-1 print:text-[9px]">{machine.photoDescriptions[index].trim()}</figcaption>}
                   </figure>
                 ))}
               </div>
             </div>
             <div className="proforma-footer absolute bottom-4 left-6 right-6 border-t border-slate-200 pt-2 text-center print:bottom-[6mm] print:left-[12mm] print:right-[12mm] print:pt-2">
-              <p className="text-[9px] font-medium tracking-wide text-slate-500">RGR SELVA · RUC 20600270002 · AV. CENTENARIO 797 · CEL. 949 200 900</p>
+              <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
             </div>
           </div>}
         </div>

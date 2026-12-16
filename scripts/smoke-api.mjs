@@ -85,9 +85,11 @@ for (const path of ["/api/clientes", "/api/maquinarias", "/api/cotizaciones"]) {
   if (path === "/api/maquinarias" && body.some((machine) =>
     typeof machine.categoria !== "string" || !machine.categoria.trim() ||
     !Array.isArray(machine.fotosDetalle) || !Number.isInteger(machine.cantidad) || machine.cantidad < 0 ||
+    !Array.isArray(machine.descripcionesFotos) || machine.descripcionesFotos.length !== machine.fotosDetalle.length ||
+    machine.descripcionesFotos.some((description) => typeof description !== "string" || description.length > 120) ||
     (machine.descripcionProforma !== null && typeof machine.descripcionProforma !== "string")
   )) {
-    throw new Error(`${path}: cada maquinaria debe incluir categoría, fotos, una cantidad válida y una descripción válida.`);
+    throw new Error(`${path}: cada maquinaria debe incluir categoría, fotos, descripciones alineadas, una cantidad válida y una descripción válida.`);
   }
   console.log(`OK ${path}: ${body.length} registro(s)`);
 }
@@ -106,6 +108,21 @@ const photoError = await postJson("/api/maquinarias", {
 });
 if (!photoError.includes("hasta 7")) throw new Error(`/api/maquinarias: validación inesperada para más de 7 fotos: ${photoError}`);
 console.log("OK validación de fotos: más de 7 imágenes rechazadas sin insertar datos");
+const photoDescriptionError = await postJson("/api/maquinarias", {
+  nombre: "Smoke test",
+  marca: "No guardar",
+  modelo: "TEST",
+  precio: 1,
+  imagenUrl: "https://example.invalid/equipo.jpg",
+  motor: "TEST",
+  potencia: 1,
+  fotosDetalle: ["data:image/jpeg;base64,AA=="],
+  descripcionesFotos: ["x".repeat(121)],
+});
+if (!photoDescriptionError.includes("descripcionesFotos")) {
+  throw new Error(`/api/maquinarias: validación inesperada para una descripción de foto demasiado larga: ${photoDescriptionError}`);
+}
+console.log("OK validación de descripciones: más de 120 caracteres rechazados sin insertar datos");
 await postJson("/api/maquinarias", {
   nombre: "Smoke test",
   marca: "No guardar",

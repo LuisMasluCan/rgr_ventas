@@ -49,6 +49,9 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
   const [image, setImage] = useState("");
   const [technicalImage, setTechnicalImage] = useState("");
   const [photos, setPhotos] = useState<string[]>(initialMachine?.photos ?? []);
+  const [photoDescriptions, setPhotoDescriptions] = useState<string[]>(() =>
+    (initialMachine?.photos ?? []).map((_, index) => initialMachine?.photoDescriptions?.[index] ?? "")
+  );
   const [specifications, setSpecifications] = useState<MachineSpecification[]>(
     initialMachine?.especificacionesAdicionales ?? [],
   );
@@ -85,6 +88,7 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
         compressedPhotos.push(await compressImage(file, 200 * 1024, 1600));
       }
       setPhotos((current) => [...current, ...compressedPhotos]);
+      setPhotoDescriptions((current) => [...current, ...compressedPhotos.map(() => "")]);
     } catch (imageError) {
       setError(imageError instanceof Error ? imageError.message : "No se pudieron procesar las fotos.");
     } finally {
@@ -155,6 +159,7 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
         image: savedImage,
         imagenFichaTecnica: savedTechnicalImage,
         photos,
+        photoDescriptions: photos.map((_, index) => photoDescriptions[index] ?? ""),
         category: form.category.trim() || "Maquinaria",
         especificacionesAdicionales: additionalSpecifications,
       };
@@ -297,7 +302,7 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
             <p className="text-sm font-semibold text-slate-700">Fotos para la proforma (hasta 7)</p>
             <p className="mt-1 text-xs leading-5 text-slate-500">
               Puedes seleccionar varias imágenes a la vez o agregarlas en varias tandas. Se ordenan así: frontal, posterior, laterales, interior 1, interior 2 y foto del local al final.
-              En Windows, mantén Ctrl para elegir varias fotos en el selector.
+              En Windows, mantén Ctrl para elegir varias fotos en el selector. Puedes añadir una descripción breve a cada foto; también aparecerá en la galería de la proforma.
             </p>
             <label className="mt-3 block text-xs font-medium text-slate-500">
               Agregar fotos ({photos.length} de 7; máximo 15 MB por archivo)
@@ -307,10 +312,26 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
             {photos.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {photos.map((photo, index) => <div key={`${index}-${photo.slice(0, 30)}`} className="overflow-hidden rounded-lg bg-white">
                 <img src={photo} alt={`Vista previa ${photoLabels[index]}`} className="h-24 w-full bg-white p-2 object-contain" />
-                <button type="button" aria-label={`Quitar ${photoLabels[index]}`} onClick={() => setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))} className="px-2 pb-2 text-[10px] font-semibold text-red-600 hover:underline">Quitar</button>
+                <label className="block px-2 text-[10px] font-medium text-slate-500">
+                  Descripción de {photoLabels[index].toLowerCase()} (opcional)
+                  <input
+                    aria-label={`Descripción opcional de ${photoLabels[index].toLowerCase()}`}
+                    value={photoDescriptions[index] ?? ""}
+                    onChange={(event) => setPhotoDescriptions((current) => current.map((description, photoIndex) =>
+                      photoIndex === index ? event.target.value : description
+                    ))}
+                    maxLength={120}
+                    placeholder="Ej. Interior de la cabina"
+                    className="mt-1 w-full rounded-md border border-slate-200 px-2 py-1.5 text-[11px] text-slate-700 outline-none focus:border-green-400 focus:ring-1 focus:ring-green-100"
+                  />
+                </label>
+                <button type="button" aria-label={`Quitar ${photoLabels[index]}`} onClick={() => {
+                  setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index));
+                  setPhotoDescriptions((current) => current.filter((_, photoIndex) => photoIndex !== index));
+                }} className="px-2 py-2 text-[10px] font-semibold text-red-600 hover:underline">Quitar</button>
               </div>)}
             </div>}
-            {photos.length > 0 && <button type="button" onClick={() => setPhotos([])} className="mt-2 text-xs font-semibold text-red-600 hover:underline">Quitar todas las fotos</button>}
+            {photos.length > 0 && <button type="button" onClick={() => { setPhotos([]); setPhotoDescriptions([]); }} className="mt-2 text-xs font-semibold text-red-600 hover:underline">Quitar todas las fotos</button>}
           </div>
 
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

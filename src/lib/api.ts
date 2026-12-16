@@ -18,6 +18,7 @@ interface ApiMachine {
   imagenUrl: string;
   fichaTecnicaUrl: string | null;
   fotosDetalle: string[];
+  descripcionesFotos?: string[] | null;
   cantidad: number;
   motor: string;
   potencia: number | string;
@@ -82,6 +83,10 @@ function mapMachine(machine: ApiMachine): Machine {
     image: machine.imagenUrl,
     imagenFichaTecnica: machine.fichaTecnicaUrl ?? undefined,
     photos: machine.fotosDetalle ?? [],
+    photoDescriptions: Array.from(
+      { length: machine.fotosDetalle?.length ?? 0 },
+      (_, index) => machine.descripcionesFotos?.[index] ?? "",
+    ),
     quantity: machine.cantidad ?? 1,
     engine: machine.motor,
     horsepower: Number(machine.potencia),
@@ -245,6 +250,10 @@ function toApiMachine(machine: MachineInput) {
     imagenUrl: machine.image,
     fichaTecnicaUrl: machine.imagenFichaTecnica ?? null,
     fotosDetalle: machine.photos ?? [],
+    descripcionesFotos: Array.from(
+      { length: machine.photos?.length ?? 0 },
+      (_, index) => machine.photoDescriptions?.[index] ?? "",
+    ),
     cantidad: machine.quantity,
     motor: machine.engine,
     potencia: machine.horsepower,

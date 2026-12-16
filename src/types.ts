@@ -31,6 +31,7 @@ export interface Machine {
   image: string;
   imagenFichaTecnica?: string;
   photos?: string[];
+  photoDescriptions?: string[];
   category: string;
   especificacionesAdicionales?: MachineSpecification[];
   proformaDescription?: string;
