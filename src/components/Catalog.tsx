@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, Clock3, Gauge, Pencil, Plus, Trash2, Weight } from "lucide-react";
-import { formatCurrency } from "../mockData";
+import { formatCurrencyAmount } from "../mockData";
 import type { Machine } from "../types";
 
 interface CatalogProps {
@@ -67,13 +67,14 @@ export default function Catalog({ machines, onAddMachine, onEditMachine, onDelet
               </div>
               <div className="p-5">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{machine.brand}</p>
                     <h2 className="mt-1 text-lg font-bold text-corporate-dark">{machine.name}</h2>
                     <p className="mt-1 text-sm text-slate-500">Modelo {machine.model}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="whitespace-nowrap text-lg font-bold text-corporate-blue">{formatCurrency(machine.price)}</p>
+                  <div className="w-[52%] shrink-0 text-right">
+                    <p className="whitespace-nowrap text-lg font-bold text-corporate-blue">{formatCurrencyAmount(machine.price)}</p>
+                    <p className="text-[11px] leading-4 text-slate-500">(USD) Dólares americanos</p>
                     <div className="mt-2 flex justify-end gap-1">
                       <button type="button" onClick={() => onEditMachine(machine)} aria-label={`Editar ${machine.name}`} title="Editar maquinaria" className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-corporate-blue"><Pencil size={16} /></button>
                       <button type="button" onClick={() => void removeMachine(machine)} disabled={deletingId === machine.id} aria-label={`Eliminar ${machine.name}`} title="Eliminar maquinaria" className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-wait disabled:opacity-50"><Trash2 size={16} /></button>
