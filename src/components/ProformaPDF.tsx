@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { ArrowLeft, Download, FileText } from "lucide-react";
+import ClientForm from "./ClientForm";
 import { formatCurrency } from "../mockData";
 import type { Client, Machine } from "../types";
 
@@ -13,6 +14,7 @@ interface ProformaPDFProps {
   onBack: () => void;
   onSaveDescription: (description: string) => Promise<boolean>;
   onSaveQuotation: (client: Client) => Promise<boolean>;
+  onCreateClient: (client: Client) => Promise<Client>;
 }
 
 const issuers = {
@@ -45,9 +47,12 @@ export default function ProformaPDF({
   onBack,
   onSaveDescription,
   onSaveQuotation,
+  onCreateClient,
 }: ProformaPDFProps) {
   const documentRef = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState(initialClientId);
+  const [showAddClient, setShowAddClient] = useState(false);
+  const [clientNotice, setClientNotice] = useState("");
   const [issuerId, setIssuerId] = useState<IssuerId>("selva");
   const [description, setDescription] = useState(initialDescription);
   const [descriptionDirty, setDescriptionDirty] = useState(false);
@@ -199,6 +204,8 @@ export default function ProformaPDF({
             {clients.map((item) => <option key={item.id} value={item.id}>{item.company} — {item.name}</option>)}
           </select>
           : <p className="text-sm text-amber-700">Registra un cliente para generar esta cotización.</p>}
+        <button type="button" onClick={() => { setClientNotice(""); setShowAddClient(true); }} className="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-corporate-blue transition hover:bg-green-50">+ Añadir cliente</button>
+        {clientNotice && <p role="status" className="w-full text-sm text-green-700">{clientNotice}</p>}
         <label htmlFor="issuer" className="text-sm font-semibold text-slate-600">Empresa emisora</label>
         <select id="issuer" value={issuerId} onChange={(event) => {
           const value = event.target.value;
@@ -209,6 +216,20 @@ export default function ProformaPDF({
         </select>
         <span className="text-sm text-slate-400">{machine.name} · {formatCurrency(machine.price)}</span>
       </div>
+      {showAddClient && <ClientForm
+        existingClients={clients}
+        onClose={() => setShowAddClient(false)}
+        onSave={onCreateClient}
+        onSaved={(savedClient) => {
+          setClientId(savedClient.id);
+          setClientNotice("Cliente guardado y seleccionado para la proforma.");
+        }}
+        onUseExisting={(existingClient) => {
+          setClientId(existingClient.id);
+          setClientNotice("Cliente existente: se usará el registro guardado, sin crear otro.");
+          setShowAddClient(false);
+        }}
+      />}
 
       <label className="mb-5 block rounded-xl border border-slate-100 bg-white p-4 shadow-soft print:hidden">
         <span className="block text-sm font-semibold text-slate-600">Descripción de la oferta</span>

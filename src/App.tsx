@@ -570,7 +570,7 @@ export default function App() {
           {view === "clients" && <ClientsPage clients={clients} onAddClient={() => { setEditingClient(undefined); setModal("client"); }} onEditClient={(client) => { setEditingClient(client); setModal("client"); }} onDeleteClient={removeClient} />}
           {view === "kanban" && <Kanban leads={leads} clients={clients} machines={machines} quotations={quotations} onMoveLead={moveLead} />}
           {view === "quotations" && <QuotationsPage quotations={quotations} clients={clients} machines={machines} onOpenQuotation={openSavedQuotation} onDeleteQuotation={removeQuotation} />}
-          {view === "proforma" && selectedMachine && <ProformaPDF machine={selectedMachine} clients={clients} initialClientId={selectedClientId} quotationNumber={quotationNumber} initialDescription={selectedMachine.proformaDescription ?? DEFAULT_QUOTATION_DESCRIPTION} onBack={() => setView("catalog")} onSaveDescription={(description) => saveMachineProformaDescription(selectedMachine.id, description)} onSaveQuotation={saveCurrentQuotation} />}
+          {view === "proforma" && selectedMachine && <ProformaPDF machine={selectedMachine} clients={clients} initialClientId={selectedClientId} quotationNumber={quotationNumber} initialDescription={selectedMachine.proformaDescription ?? DEFAULT_QUOTATION_DESCRIPTION} onBack={() => setView("catalog")} onSaveDescription={(description) => saveMachineProformaDescription(selectedMachine.id, description)} onSaveQuotation={saveCurrentQuotation} onCreateClient={saveClient} />}
         </main>
       </div>
 
