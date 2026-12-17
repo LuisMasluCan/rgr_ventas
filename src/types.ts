@@ -15,6 +15,16 @@ export interface MachineSpecification {
   valor: string;
 }
 
+export type TechnicalSheetRow =
+  | { type: "section"; title: string }
+  | { type: "specification"; title: string; value: string };
+
+export interface TechnicalSheet {
+  title?: string;
+  subtitle?: string;
+  rows: TechnicalSheetRow[];
+}
+
 export interface Machine {
   id: string;
   name: string;
@@ -30,6 +40,7 @@ export interface Machine {
   quantity: number;
   image: string;
   imagenFichaTecnica?: string;
+  fichaTecnicaExcel?: TechnicalSheet;
   photos?: string[];
   photoDescriptions?: string[];
   category: string;

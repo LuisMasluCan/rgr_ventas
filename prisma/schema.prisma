@@ -29,6 +29,7 @@ model Maquinaria {
   precio          Decimal          @db.Decimal(12, 2)
   imagenUrl       String           @map("imagen_url")
   fichaTecnicaUrl String?          @map("ficha_tecnica_url")
+  fichaTecnicaExcel Json?          @map("ficha_tecnica_excel")
   fotosDetalle    String[]         @default([]) @map("fotos_detalle")
   descripcionesFotos String[]      @default([]) @map("descripciones_fotos")
   motor           String

@@ -1,4 +1,4 @@
-import { DEFAULT_QUOTATION_DESCRIPTION, type Client, type Lead, type LeadStage, type Machine, type MachineSpecification, type Quotation } from "../types";
+import { DEFAULT_QUOTATION_DESCRIPTION, type Client, type Lead, type LeadStage, type Machine, type MachineSpecification, type Quotation, type TechnicalSheet } from "../types";
 
 interface ApiClient {
   id: string;
@@ -17,6 +17,7 @@ interface ApiMachine {
   precio: number | string;
   imagenUrl: string;
   fichaTecnicaUrl: string | null;
+  fichaTecnicaExcel: TechnicalSheet | null;
   fotosDetalle: string[];
   descripcionesFotos?: string[] | null;
   cantidad: number;
@@ -82,6 +83,7 @@ function mapMachine(machine: ApiMachine): Machine {
     price: Number(machine.precio),
     image: machine.imagenUrl,
     imagenFichaTecnica: machine.fichaTecnicaUrl ?? undefined,
+    fichaTecnicaExcel: machine.fichaTecnicaExcel ?? undefined,
     photos: machine.fotosDetalle ?? [],
     photoDescriptions: Array.from(
       { length: machine.fotosDetalle?.length ?? 0 },
@@ -249,6 +251,7 @@ function toApiMachine(machine: MachineInput) {
     precio: machine.price,
     imagenUrl: machine.image,
     fichaTecnicaUrl: machine.imagenFichaTecnica ?? null,
+    fichaTecnicaExcel: machine.fichaTecnicaExcel ?? null,
     fotosDetalle: machine.photos ?? [],
     descripcionesFotos: Array.from(
       { length: machine.photos?.length ?? 0 },

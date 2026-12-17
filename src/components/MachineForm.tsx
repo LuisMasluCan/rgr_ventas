@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
-import type { Availability, Machine, MachineSpecification } from "../types";
+import type { Availability, Machine, MachineSpecification, TechnicalSheet } from "../types";
 import { compressImage, compressImageDataUrl } from "../lib/imageCompression";
+import TechnicalSheetTable from "./TechnicalSheetTable";
 
 const photoLabels = ["Frontal", "Posterior", "Lateral izquierda", "Lateral derecha", "Interior 1", "Interior 2", "Foto del local"];
 
@@ -55,9 +56,11 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
   const [specifications, setSpecifications] = useState<MachineSpecification[]>(
     initialMachine?.especificacionesAdicionales ?? [],
   );
+  const [technicalSheet, setTechnicalSheet] = useState<TechnicalSheet | undefined>(initialMachine?.fichaTecnicaExcel);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [processingPhotos, setProcessingPhotos] = useState(false);
+  const [processingTechnicalSheet, setProcessingTechnicalSheet] = useState(false);
 
   const readImage = async (event: ChangeEvent<HTMLInputElement>, onRead: (image: string) => void) => {
     const file = event.target.files?.[0];
@@ -93,6 +96,23 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
       setError(imageError instanceof Error ? imageError.message : "No se pudieron procesar las fotos.");
     } finally {
       setProcessingPhotos(false);
+    }
+  };
+
+  const readTechnicalWorkbook = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setProcessingTechnicalSheet(true);
+    setError("");
+    try {
+      const { parseTechnicalWorkbook } = await import("../lib/technicalSheet");
+      setTechnicalSheet(await parseTechnicalWorkbook(file));
+    } catch (fileError) {
+      setError(fileError instanceof Error ? fileError.message : "No se pudo procesar el archivo de Excel.");
+    } finally {
+      setProcessingTechnicalSheet(false);
     }
   };
 
@@ -158,6 +178,7 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
         quantity,
         image: savedImage,
         imagenFichaTecnica: savedTechnicalImage,
+        fichaTecnicaExcel: technicalSheet,
         photos,
         photoDescriptions: photos.map((_, index) => photoDescriptions[index] ?? ""),
         category: form.category.trim() || "Maquinaria",
@@ -289,13 +310,40 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
 
           <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p className="text-sm font-semibold text-slate-700">Ficha técnica detallada</p>
-            <label className="mt-3 block text-xs font-medium text-slate-500">Subir archivo (máximo 15 MB; se optimiza a 200 KB)
-              <input type="file" accept="image/*" onChange={(event) => readImage(event, (value) => { setTechnicalImage(value); setForm((current) => ({ ...current, imageFichaTecnicaUrl: "" })); })} className="mt-1.5 block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-corporate-blue" />
-            </label>
-            <label className="mt-3 block text-xs font-medium text-slate-500">O pegar URL de imagen
-              <input type="url" name="imageFichaTecnicaUrl" value={form.imageFichaTecnicaUrl} onChange={(event) => { updateForm(event); setTechnicalImage(""); }} placeholder="https://..." className={inputClass} />
-            </label>
-            {(technicalImage || form.imageFichaTecnicaUrl) && <img src={technicalImage || form.imageFichaTecnicaUrl} alt="Vista previa de la ficha técnica" className="mt-3 max-h-48 w-full rounded-lg bg-white object-contain" />}
+            <p className="mt-1 text-xs text-slate-500">Puedes agregar una imagen, un archivo Excel o ambos. Cada opción se conserva por separado.</p>
+            <div className="mt-3 grid gap-3">
+              <div className="rounded-lg border border-slate-200 bg-white p-3">
+                <p className="text-xs font-semibold text-slate-600">Imagen de la ficha técnica</p>
+                <label className="mt-2 block text-xs font-medium text-slate-500">Subir imagen (máximo 15 MB; se optimiza a 200 KB)
+                  <input type="file" accept="image/*" onChange={(event) => readImage(event, (value) => { setTechnicalImage(value); setForm((current) => ({ ...current, imageFichaTecnicaUrl: "" })); })} className="mt-1.5 block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-corporate-blue" />
+                </label>
+                <label className="mt-3 block text-xs font-medium text-slate-500">O pegar URL de imagen
+                  <input type="url" name="imageFichaTecnicaUrl" value={form.imageFichaTecnicaUrl} onChange={(event) => { updateForm(event); setTechnicalImage(""); }} placeholder="https://..." className={inputClass} />
+                </label>
+                {(technicalImage || form.imageFichaTecnicaUrl) && <img src={technicalImage || form.imageFichaTecnicaUrl} alt="Vista previa de la ficha técnica" className="mt-3 max-h-48 w-full rounded-lg bg-slate-50 object-contain" />}
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-white p-3">
+                <p className="text-xs font-semibold text-slate-600">Tabla de especificaciones desde Excel</p>
+                <p className="mt-1 text-xs text-slate-500">Archivo .xlsx de hasta 15 MB. Se leen las dos primeras columnas de la primera hoja; las filas sin valor se muestran como encabezados de sección.</p>
+                <label className="mt-2 block text-xs font-medium text-slate-500">Subir archivo Excel
+                  <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={processingTechnicalSheet} onChange={(event) => void readTechnicalWorkbook(event)} className="mt-1.5 block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-corporate-blue disabled:opacity-50" />
+                </label>
+                {processingTechnicalSheet && <p role="status" className="mt-2 text-xs text-slate-500">Leyendo la tabla de Excel…</p>}
+                {technicalSheet && <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="mb-2 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-corporate-blue">{technicalSheet.title ?? "Vista previa de la ficha técnica"}</p>
+                      {technicalSheet.subtitle && <p className="mt-0.5 text-xs text-slate-500">{technicalSheet.subtitle}</p>}
+                    </div>
+                    <button type="button" onClick={() => setTechnicalSheet(undefined)} className="shrink-0 text-xs font-semibold text-red-600 hover:underline">Quitar Excel</button>
+                  </div>
+                  <div className="max-h-64 overflow-auto">
+                    <TechnicalSheetTable sheet={technicalSheet} />
+                  </div>
+                </div>}
+              </div>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
@@ -336,8 +384,8 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
 
           {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} disabled={saving || processingPhotos} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancelar</button>
-            <button type="submit" disabled={saving || processingPhotos} className="rounded-xl bg-corporate-green px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-600 disabled:cursor-wait disabled:opacity-70">{processingPhotos ? "Preparando fotos…" : saving ? "Guardando…" : initialMachine ? "Guardar cambios" : "Guardar maquinaria"}</button>
+            <button type="button" onClick={onClose} disabled={saving || processingPhotos || processingTechnicalSheet} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Cancelar</button>
+            <button type="submit" disabled={saving || processingPhotos || processingTechnicalSheet} className="rounded-xl bg-corporate-green px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-600 disabled:cursor-wait disabled:opacity-70">{processingTechnicalSheet ? "Leyendo Excel…" : processingPhotos ? "Preparando fotos…" : saving ? "Guardando…" : initialMachine ? "Guardar cambios" : "Guardar maquinaria"}</button>
           </div>
         </form>
       </section>

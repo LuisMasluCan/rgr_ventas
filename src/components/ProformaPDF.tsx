@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { ArrowLeft, Download, FileText } from "lucide-react";
 import ClientForm from "./ClientForm";
+import TechnicalSheetTable from "./TechnicalSheetTable";
 import { formatCurrency } from "../mockData";
 import type { Client, Machine } from "../types";
 
@@ -61,6 +62,43 @@ export default function ProformaPDF({
   const client = clients.find((item) => item.id === clientId);
   const issuer = issuers[issuerId];
   const isBackhoe = machine.name.trim().toLowerCase() === "mini retroexcavadora f312";
+  const hasTechnicalImage = Boolean(machine.imagenFichaTecnica);
+  const allSpecificationRows: { title: string; value: string }[] = [
+    { title: "Máquina", value: machine.name },
+    { title: "Marca / Modelo", value: `${machine.brand} / ${machine.model}` },
+    { title: "Motor", value: machine.engine },
+    { title: "Potencia", value: `${machine.horsepower} HP` },
+    {
+      title: "Peso operativo",
+      value: machine.weight !== undefined ? `${machine.weight.toLocaleString("es-PE")} kg` : "Consultar",
+    },
+  ];
+  if (!isBackhoe && (machine.frontBucketCapacity !== undefined || machine.rearBucketCapacity !== undefined)) {
+    allSpecificationRows.push({
+      title: "Capacidad del cucharón",
+      value: [machine.frontBucketCapacity, machine.rearBucketCapacity]
+        .filter((capacity): capacity is number => capacity !== undefined)
+        .map((capacity) => `${capacity.toLocaleString("es-PE")} m³`)
+        .join(" · "),
+    });
+  }
+  if (isBackhoe && machine.frontBucketCapacity !== undefined) {
+    allSpecificationRows.push({
+      title: "Capacidad cucharón frontal excavador",
+      value: `${machine.frontBucketCapacity.toLocaleString("es-PE")} m³`,
+    });
+  }
+  if (isBackhoe && machine.rearBucketCapacity !== undefined) {
+    allSpecificationRows.push({
+      title: "Capacidad cucharón posterior excavador",
+      value: `${machine.rearBucketCapacity.toLocaleString("es-PE")} m³`,
+    });
+  }
+  for (const specification of machine.especificacionesAdicionales ?? []) {
+    allSpecificationRows.push({ title: specification.titulo, value: specification.valor });
+  }
+  const firstSpecificationRows = allSpecificationRows.slice(0, 5);
+  const continuedSpecificationRows = allSpecificationRows.slice(5);
   const latestDescriptionRef = useRef(description);
   const descriptionDirtyRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -250,7 +288,7 @@ export default function ProformaPDF({
       {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700 print:hidden">{error}</p>}
 
       <div className="overflow-x-auto rounded-2xl bg-slate-200/70 p-4 sm:p-8 print:overflow-visible print:rounded-none print:bg-white print:p-0">
-        <div ref={documentRef} className={`proforma-document mx-auto w-full max-w-[794px] text-slate-800 print:w-[210mm] print:max-w-none${machine.photos?.length ? " proforma-with-gallery" : ""}`} style={{ fontFamily: "Arial, sans-serif" }}>
+        <div ref={documentRef} className="proforma-document mx-auto w-full max-w-[794px] text-slate-800 print:w-[210mm] print:max-w-none" style={{ fontFamily: "Arial, sans-serif" }}>
           <div className="proforma-page relative min-h-[1123px] bg-white px-10 py-12 shadow-md sm:px-16 sm:py-14 print:box-border print:min-h-[297mm] print:w-[210mm] print:px-[16mm] print:py-[10mm] print:shadow-none">
           <div className="flex items-start justify-between gap-4 border-b-2 border-corporate-blue pb-6 print:pb-3">
             <div>
@@ -288,6 +326,10 @@ export default function ProformaPDF({
               <img src={machine.image} alt={machine.name} className="mx-auto max-h-[430px] w-full object-contain print:max-h-[80mm]" />
               <figcaption className="py-1 text-center text-[10px] text-slate-500">Fotografía referencial</figcaption>
             </figure>
+            <div className="mt-4 flex items-center justify-between rounded-xl bg-blue-50 px-5 py-4 print:mt-3 print:px-4 print:py-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-corporate-blue">Precio total de la oferta</p>
+              <p className="text-xl font-bold text-corporate-blue">{formatCurrency(machine.price)}</p>
+            </div>
             <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="bg-corporate-blue text-white">
@@ -296,43 +338,48 @@ export default function ProformaPDF({
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b border-slate-200">
-                    <td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Máquina</td>
-                    <td className="px-3 py-3 font-bold text-slate-800 print:px-2 print:py-2">{machine.name}</td>
-                  </tr>
-                  <tr className="border-b border-slate-200"><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Marca / Modelo</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{machine.brand} / {machine.model}</td></tr>
-                  <tr className="border-b border-slate-200"><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Motor</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{machine.engine}</td></tr>
-                  <tr className="border-b border-slate-200"><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Potencia</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{machine.horsepower} HP</td></tr>
-                  <tr className={machine.frontBucketCapacity !== undefined || machine.rearBucketCapacity !== undefined ? "border-b border-slate-200" : ""}><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Peso operativo</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{machine.weight !== undefined ? `${machine.weight.toLocaleString("es-PE")} kg` : "Consultar"}</td></tr>
-                  {!isBackhoe && (machine.frontBucketCapacity !== undefined || machine.rearBucketCapacity !== undefined) && <tr><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Capacidad del cucharón</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{[machine.frontBucketCapacity, machine.rearBucketCapacity].filter((capacity): capacity is number => capacity !== undefined).map((capacity) => `${capacity.toLocaleString("es-PE")} m³`).join(" · ")}</td></tr>}
-                  {isBackhoe && machine.frontBucketCapacity !== undefined && <tr className={machine.rearBucketCapacity !== undefined ? "border-b border-slate-200" : ""}><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Capacidad cucharón frontal excavador</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{machine.frontBucketCapacity.toLocaleString("es-PE")} m³</td></tr>}
-                  {isBackhoe && machine.rearBucketCapacity !== undefined && <tr><td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">Capacidad cucharón posterior excavador</td><td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{machine.rearBucketCapacity.toLocaleString("es-PE")} m³</td></tr>}
-                  {machine.especificacionesAdicionales?.map((specification, index) => (
-                    <tr key={`${specification.titulo}-${index}`} className="border-b border-slate-200 last:border-0">
-                      <td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">{specification.titulo}</td>
-                      <td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{specification.valor}</td>
+                  {firstSpecificationRows.map((row, index) => (
+                    <tr key={`first-${row.title}-${index}`} className="border-b border-slate-200 last:border-0">
+                      <td className={`px-3 py-3 font-semibold print:px-2 print:py-2 ${index === 0 ? "text-slate-800" : "text-slate-600"}`}>{row.title}</td>
+                      <td className={`px-3 py-3 print:px-2 print:py-2 ${index === 0 ? "font-bold text-slate-800" : "text-slate-700"}`}>{row.value}</td>
                     </tr>
                   ))}
                 </tbody>
             </table>
-            <div className="mt-4 flex items-center justify-between rounded-xl bg-blue-50 px-5 py-4 print:mt-3 print:px-4 print:py-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-corporate-blue">Precio total de la oferta</p>
-              <p className="text-xl font-bold text-corporate-blue">{formatCurrency(machine.price)}</p>
-            </div>
           </div>
 
-          {description.trim() && <div className="mt-6 rounded-xl border border-green-100 bg-green-50/60 p-5 print:mt-4 print:bg-green-50 print:p-3">
+          {continuedSpecificationRows.length === 0 && description.trim() && <div className="mt-6 rounded-xl border border-green-100 bg-green-50/60 p-5 print:mt-4 print:bg-green-50 print:p-3">
             <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-corporate-green">Descripción</p>
             <p className="whitespace-pre-line break-words text-xs leading-5 text-slate-600 print:leading-4">{description.trim()}</p>
           </div>}
 
-          <p className="mt-8 text-xs leading-5 text-slate-500 print:mt-4 print:leading-4">Agradecemos su preferencia. Quedamos atentos a cualquier consulta sobre esta propuesta comercial.</p>
+          {continuedSpecificationRows.length === 0 && <p className="mt-8 text-xs leading-5 text-slate-500 print:mt-4 print:leading-4">Agradecemos su preferencia. Quedamos atentos a cualquier consulta sobre esta propuesta comercial.</p>}
 
-          <div className="proforma-footer mt-12 border-t border-slate-200 pt-4 text-center print:absolute print:bottom-[6mm] print:left-[16mm] print:right-[16mm] print:mt-0 print:pt-2">
-            <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
           </div>
-          </div>
-          <div className="technical-page relative flex h-[1123px] w-full flex-col bg-white shadow-md print:box-border print:h-[297mm] print:w-[210mm] print:shadow-none">
+          {continuedSpecificationRows.length > 0 && <div className="proforma-continuation bg-white print:box-border print:w-[210mm] print:min-h-[297mm] print:px-[16mm] print:pt-[12mm] print:pb-[20mm] print:shadow-none">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="bg-corporate-blue text-white">
+                  <th className="rounded-l-lg px-3 py-3 font-semibold print:px-2 print:py-2">Especificación</th>
+                  <th className="rounded-r-lg px-3 py-3 font-semibold print:px-2 print:py-2">Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {continuedSpecificationRows.map((row, index) => (
+                  <tr key={`continued-${row.title}-${index}`} className="border-b border-slate-200">
+                    <td className="px-3 py-3 font-semibold text-slate-600 print:px-2 print:py-2">{row.title}</td>
+                    <td className="px-3 py-3 text-slate-700 print:px-2 print:py-2">{row.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {description.trim() && <div className="mt-6 rounded-xl border border-green-100 bg-green-50/60 p-5 print:mt-4 print:bg-green-50 print:p-3">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-corporate-green">Descripción</p>
+              <p className="whitespace-pre-line break-words text-xs leading-5 text-slate-600 print:leading-4">{description.trim()}</p>
+            </div>}
+            <p className="mt-8 text-xs leading-5 text-slate-500 print:mt-4 print:leading-4">Agradecemos su preferencia. Quedamos atentos a cualquier consulta sobre esta propuesta comercial.</p>
+          </div>}
+          {hasTechnicalImage && <div className="technical-page flex h-[1123px] w-full flex-col bg-white shadow-md print:box-border print:min-h-[297mm] print:w-[210mm] print:px-[12mm] print:pb-[20mm] print:shadow-none">
             <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-slate-200 px-8 print:h-[12mm] print:px-0">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-corporate-blue">Ficha técnica</p>
@@ -340,13 +387,18 @@ export default function ProformaPDF({
               </div>
               <img src="/logo-rgr.png" alt="RGR Selva" className="h-auto w-28 object-contain print:w-24" />
             </div>
-            {machine.imagenFichaTecnica
-              ? <img src={machine.imagenFichaTecnica} alt={`Ficha técnica detallada de ${machine.name}`} className="technical-sheet h-[980px] w-full object-contain print:h-[250mm] print:max-h-[250mm]" />
-              : <p className="flex flex-1 items-center justify-center px-8 text-center text-sm text-slate-400 print:text-slate-500">No se ha cargado una ficha técnica para {machine.name}.</p>}
-            <div className="proforma-footer absolute bottom-4 left-6 right-6 border-t border-slate-200 pt-2 text-center print:bottom-[6mm] print:left-[12mm] print:right-[12mm] print:pt-2">
-              <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
+            <img src={machine.imagenFichaTecnica} alt={`Ficha técnica detallada de ${machine.name}`} className="technical-sheet h-[980px] w-full object-contain print:h-[230mm] print:max-h-[230mm]" />
+          </div>}
+          {machine.fichaTecnicaExcel && <div className="technical-table-page w-full bg-white px-8 py-8 shadow-md print:box-border print:w-[210mm] print:px-[16mm] print:pt-[12mm] print:pb-[20mm] print:shadow-none">
+            <div className="mb-5 flex items-start justify-between gap-4 border-b border-slate-200 pb-4 print:mb-4 print:pb-3">
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide text-corporate-blue">{machine.fichaTecnicaExcel.title ?? "Ficha técnica"}</p>
+                <p className="mt-1 text-xs text-slate-600">{machine.fichaTecnicaExcel.subtitle ?? `${machine.name} · ${machine.brand} ${machine.model}`}</p>
+              </div>
+              <img src="/logo-rgr.png" alt="RGR Selva" className="h-auto w-28 shrink-0 object-contain print:w-24" />
             </div>
-          </div>
+            <TechnicalSheetTable sheet={machine.fichaTecnicaExcel} />
+          </div>}
           {machine.photos && machine.photos.length > 0 && <div className="gallery-page relative flex h-[1123px] w-full flex-col bg-white p-8 shadow-md print:box-border print:h-[297mm] print:w-[210mm] print:px-[12mm] print:py-[8mm] print:shadow-none">
             <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-slate-200 pb-3 print:h-[12mm]">
               <div>
@@ -369,10 +421,10 @@ export default function ProformaPDF({
                 ))}
               </div>
             </div>
-            <div className="proforma-footer absolute bottom-4 left-6 right-6 border-t border-slate-200 pt-2 text-center print:bottom-[6mm] print:left-[12mm] print:right-[12mm] print:pt-2">
-              <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
-            </div>
           </div>}
+          <div className="proforma-footer hidden border-t border-slate-200 pt-2 text-center print:block">
+            <p className="text-[9px] font-medium tracking-wide text-slate-500">{issuer.name.toUpperCase()} · RUC {issuer.ruc} · {issuer.address} · CEL. {issuer.phone}</p>
+          </div>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-400 print:hidden"><FileText size={14} /> Se abrirá la impresión del navegador; selecciona «Guardar como PDF».</div>

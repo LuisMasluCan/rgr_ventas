@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { EstadoMaquinaria } from "@prisma/client";
+import { EstadoMaquinaria, Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma.js";
 import { requireAuthenticated } from "../src/serverless/auth.js";
 import {
@@ -74,6 +74,44 @@ function additionalSpecifications(value: unknown) {
   });
 }
 
+function technicalSheet(value: unknown): Prisma.InputJsonValue | null {
+  if (value === null || value === undefined) return null;
+  if (
+    !isRecord(value)
+    || !Array.isArray(value.rows)
+    || value.rows.length === 0
+    || value.rows.length > 500
+    || (value.title !== undefined && (typeof value.title !== "string" || value.title.length > 200))
+    || (value.subtitle !== undefined && (typeof value.subtitle !== "string" || value.subtitle.length > 200))
+  ) {
+    throw new HttpError(400, 'El campo "fichaTecnicaExcel" no contiene una ficha técnica válida.');
+  }
+
+  const rows: Prisma.InputJsonValue[] = value.rows.map((row): Prisma.InputJsonValue => {
+    if (!isRecord(row) || typeof row.title !== "string" || !row.title.trim() || row.title.length > 500) {
+      throw new HttpError(400, 'El campo "fichaTecnicaExcel" contiene una fila no válida.');
+    }
+    if (row.type === "section") {
+      return { type: "section", title: row.title.trim() };
+    }
+    if (
+      row.type !== "specification"
+      || typeof row.value !== "string"
+      || !row.value.trim()
+      || row.value.length > 500
+    ) {
+      throw new HttpError(400, 'El campo "fichaTecnicaExcel" contiene una especificación no válida.');
+    }
+    return { type: "specification", title: row.title.trim(), value: row.value.trim() };
+  });
+
+  return {
+    ...(typeof value.title === "string" ? { title: value.title.trim() } : {}),
+    ...(typeof value.subtitle === "string" ? { subtitle: value.subtitle.trim() } : {}),
+    rows,
+  };
+}
+
 function proformaDescription(value: unknown): string {
   if (typeof value !== "string" || value.length > 1500) {
     throw new HttpError(400, 'El campo "descripcionProforma" debe ser texto de hasta 1500 caracteres.');
@@ -97,6 +135,7 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
     if (ficha !== undefined && ficha !== null && typeof ficha !== "string") {
       throw new HttpError(400, 'El campo "fichaTecnicaUrl" debe ser texto o null.');
     }
+    const fichaExcel = technicalSheet(body.fichaTecnicaExcel);
     const quantity = body.cantidad === undefined ? 1 : requiredNumber(body, "cantidad");
     if (!Number.isInteger(quantity) || quantity < 0) {
       throw new HttpError(400, 'El campo "cantidad" debe ser un entero no negativo.');
@@ -113,6 +152,7 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
       precio: requiredNumber(body, "precio", true),
       imagenUrl: requiredString(body, "imagenUrl"),
       fichaTecnicaUrl: ficha ?? null,
+      fichaTecnicaExcel: fichaExcel === null ? Prisma.DbNull : fichaExcel,
       fotosDetalle: photos,
       descripcionesFotos: photoDescriptions,
       cantidad: quantity,
@@ -152,6 +192,7 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
     modelo?: string;
     imagenUrl?: string;
     fichaTecnicaUrl?: string | null;
+    fichaTecnicaExcel?: Prisma.InputJsonValue | typeof Prisma.DbNull;
     fotosDetalle?: string[];
     descripcionesFotos?: string[];
     cantidad?: number;
@@ -173,6 +214,10 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
       throw new HttpError(400, 'El campo "fichaTecnicaUrl" debe ser texto o null.');
     }
     updates.fichaTecnicaUrl = body.fichaTecnicaUrl;
+  }
+  if (body.fichaTecnicaExcel !== undefined) {
+    const fichaExcel = technicalSheet(body.fichaTecnicaExcel);
+    updates.fichaTecnicaExcel = fichaExcel === null ? Prisma.DbNull : fichaExcel;
   }
   if (body.fotosDetalle !== undefined) updates.fotosDetalle = imageArray(body.fotosDetalle);
   if (body.descripcionesFotos !== undefined) {

@@ -38,6 +38,45 @@ button {
   background: #dcefd2;
 }
 
+.technical-sheet-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.technical-sheet-table th,
+.technical-sheet-table td {
+  border: 1px solid #1f2937;
+  padding: 6px 8px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.technical-sheet-table thead th {
+  background: #0b4a87;
+  color: white;
+  font-weight: 700;
+  text-align: left;
+}
+
+.technical-sheet-table th:first-child {
+  width: 53%;
+}
+
+.technical-sheet-section th {
+  background: #0b4a87;
+  color: white;
+  font-weight: 700;
+  text-align: left;
+}
+
+.technical-sheet-row-even {
+  background: #e5e7eb;
+}
+
+.technical-sheet-row-odd {
+  background: white;
+}
+
 @media print {
   @page {
     size: A4;
@@ -45,6 +84,8 @@ button {
   }
 
   body {
+    width: 210mm;
+    min-width: 210mm;
     background: white;
   }
 
@@ -71,6 +112,7 @@ button {
 
   .proforma-page,
   .technical-page,
+  .technical-table-page,
   .gallery-page {
     box-sizing: border-box !important;
     width: 210mm !important;
@@ -84,26 +126,32 @@ button {
   }
 
   .proforma-page {
+    height: auto !important;
+    min-height: 297mm !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .proforma-page {
     break-after: page !important;
     page-break-after: always !important;
   }
 
-  .technical-page {
-    break-before: avoid !important;
-    break-after: avoid !important;
-    page-break-before: auto !important;
-    page-break-after: avoid !important;
+
+  .proforma-footer {
+    position: fixed !important;
+    z-index: 30 !important;
+    right: 12mm !important;
+    bottom: 3mm !important;
+    left: 12mm !important;
+    height: 8mm !important;
+    border-top: 1px solid #cbd5e1 !important;
+    background: white !important;
+    padding-top: 1.5mm !important;
   }
 
-  .proforma-with-gallery {
-    height: 891mm !important;
-  }
-
-  .proforma-with-gallery .technical-page {
-    break-after: page !important;
-    page-break-after: always !important;
-  }
-
+  .technical-page,
+  .technical-table-page,
   .gallery-page {
     break-before: avoid !important;
     break-after: avoid !important;
@@ -111,12 +159,45 @@ button {
     page-break-after: avoid !important;
   }
 
-  .technical-page > .technical-sheet {
-    box-sizing: border-box !important;
+  .technical-sheet-table {
     width: 100% !important;
-    height: 250mm !important;
+  }
+
+  .technical-sheet-table thead {
+    display: table-header-group !important;
+  }
+
+  .proforma-specification-table thead {
+    display: table-header-group !important;
+  }
+
+  .proforma-specification-table {
+    margin-top: 0 !important;
+  }
+
+  .proforma-specification-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+
+  .technical-sheet-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .proforma-continuation {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+
+
+  .technical-page > .technical-sheet {
+    width: 100% !important;
+    height: auto !important;
     max-width: 100% !important;
-    max-height: 250mm !important;
+    max-height: 260mm !important;
     object-fit: contain !important;
   }
 
