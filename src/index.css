@@ -77,6 +77,33 @@ button {
   background: white;
 }
 
+.gallery-detail-grid {
+  align-content: start;
+}
+
+.gallery-detail-count-1 {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: 680px;
+}
+
+.gallery-detail-count-2:not(.has-store-photo) {
+  grid-template-rows: 290px;
+}
+
+.gallery-detail-count-2.has-store-photo {
+  grid-template-rows: 220px;
+}
+
+.gallery-detail-count-3,
+.gallery-detail-count-4 {
+  grid-template-rows: repeat(2, 220px);
+}
+
+.gallery-detail-count-5,
+.gallery-detail-count-6 {
+  grid-template-rows: repeat(3, 150px);
+}
+
 @media print {
   @page {
     size: A4;
@@ -209,12 +236,36 @@ button {
 
   .detail-photo img {
     box-sizing: border-box !important;
+    display: block !important;
     width: 100% !important;
-    height: 0 !important;
+    height: 100% !important;
     max-width: 100% !important;
     min-height: 0 !important;
-    flex: 1 1 0% !important;
-    object-fit: cover !important;
+    flex: none !important;
+    object-fit: contain !important;
+  }
+
+  .detail-photo {
+    width: 100% !important;
+  }
+
+  .gallery-detail-count-1 .detail-photo,
+  .gallery-detail-count-2:not(.has-store-photo) .detail-photo {
+    height: 70mm !important;
+  }
+
+  .gallery-detail-count-2.has-store-photo .detail-photo {
+    height: 55mm !important;
+  }
+
+  .gallery-detail-count-3 .detail-photo,
+  .gallery-detail-count-4 .detail-photo {
+    height: 55mm !important;
+  }
+
+  .gallery-detail-count-5 .detail-photo,
+  .gallery-detail-count-6 .detail-photo {
+    height: 42mm !important;
   }
 
   .gallery-store img {
@@ -228,5 +279,43 @@ button {
 
   .gallery-detail-grid.has-store-photo {
     grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .gallery-detail-count-1 {
+    min-height: 0;
+  }
+
+  .gallery-detail-count-2 {
+    min-height: 0;
+  }
+
+  .gallery-detail-count-3,
+  .gallery-detail-count-4,
+  .gallery-detail-count-5,
+  .gallery-detail-count-6 {
+    min-height: 0;
+  }
+
+  .gallery-detail-count-2:not(.has-store-photo) {
+    grid-template-rows: 70mm !important;
+  }
+
+  .gallery-detail-count-2.has-store-photo {
+    grid-template-rows: 55mm !important;
+  }
+
+  .gallery-detail-count-3,
+  .gallery-detail-count-4 {
+    grid-template-rows: repeat(2, 55mm) !important;
+  }
+
+  .gallery-detail-count-5,
+  .gallery-detail-count-6 {
+    grid-template-rows: repeat(3, 42mm) !important;
+  }
+
+  .gallery-detail-count-1 {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 70mm !important;
   }
 }
