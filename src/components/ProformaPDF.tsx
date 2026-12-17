@@ -3,6 +3,7 @@ import { useReactToPrint } from "react-to-print";
 import { ArrowLeft, Download, FileText } from "lucide-react";
 import ClientForm from "./ClientForm";
 import TechnicalSheetTable from "./TechnicalSheetTable";
+import PdfTechnicalPages from "./PdfTechnicalPages";
 import { formatCurrency } from "../mockData";
 import type { Client, Machine } from "../types";
 
@@ -51,6 +52,7 @@ export default function ProformaPDF({
   onCreateClient,
 }: ProformaPDFProps) {
   const documentRef = useRef<HTMLDivElement>(null);
+  const pdfDocumentRef = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState(initialClientId);
   const [showAddClient, setShowAddClient] = useState(false);
   const [clientNotice, setClientNotice] = useState("");
@@ -160,6 +162,16 @@ export default function ProformaPDF({
     },
   });
 
+  const printPdfDocument = useReactToPrint({
+    contentRef: pdfDocumentRef,
+    documentTitle: `Ficha-Tecnica-${machine.brand}-${machine.model}`.replace(/\s+/g, "-"),
+    pageStyle: "@page { size: A4; margin: 0; } @media print { html, body { width: 210mm; margin: 0 !important; padding: 0 !important; } }",
+    onPrintError: (_location, printError) => {
+      console.error("No se pudo imprimir la ficha técnica.", printError);
+      setError("No se pudo abrir la impresión del PDF. Revisa los permisos del navegador e inténtalo nuevamente.");
+    },
+  });
+
   const handlePrint = async () => {
     setError("");
     if (!client) {
@@ -232,6 +244,9 @@ export default function ProformaPDF({
           <button type="button" onClick={handlePrint} disabled={!client} className="inline-flex items-center gap-2 rounded-xl bg-corporate-green px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-60">
             <Download size={16} /> Descargar Proforma PDF
           </button>
+          {machine.fichaTecnicaPdf && <button type="button" onClick={() => printPdfDocument()} className="inline-flex items-center gap-2 rounded-xl border border-corporate-blue bg-white px-4 py-2.5 text-sm font-semibold text-corporate-blue shadow-sm transition hover:bg-blue-50">
+            <FileText size={16} /> Imprimir solo ficha técnica
+          </button>}
         </div>
       </div>
 
@@ -399,6 +414,14 @@ export default function ProformaPDF({
             </div>
             <TechnicalSheetTable sheet={machine.fichaTecnicaExcel} />
           </div>}
+          {machine.fichaTecnicaPdf && (
+            <div ref={pdfDocumentRef}>
+              <PdfTechnicalPages
+                source={machine.fichaTecnicaPdf}
+                title={`Ficha técnica · ${machine.name} · ${machine.brand} ${machine.model}`}
+              />
+            </div>
+          )}
           {machine.photos && machine.photos.length > 0 && <div className="gallery-page relative flex h-[1123px] w-full flex-col bg-white p-8 shadow-md print:box-border print:h-[297mm] print:w-[210mm] print:px-[12mm] print:py-[8mm] print:shadow-none">
             <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-slate-200 pb-3 print:h-[12mm]">
               <div>

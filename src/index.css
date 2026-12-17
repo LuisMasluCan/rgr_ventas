@@ -113,6 +113,7 @@ button {
   .proforma-page,
   .technical-page,
   .technical-table-page,
+  .technical-pdf-page,
   .gallery-page {
     box-sizing: border-box !important;
     width: 210mm !important;
@@ -184,6 +185,11 @@ button {
   .technical-sheet-table tr {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .technical-pdf-page {
+    break-after: page !important;
+    page-break-after: always !important;
   }
 
   .proforma-continuation {

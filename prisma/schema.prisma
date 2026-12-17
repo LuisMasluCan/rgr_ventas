@@ -30,6 +30,7 @@ model Maquinaria {
   imagenUrl       String           @map("imagen_url")
   fichaTecnicaUrl String?          @map("ficha_tecnica_url")
   fichaTecnicaExcel Json?          @map("ficha_tecnica_excel")
+  fichaTecnicaPdf  String?         @map("ficha_tecnica_pdf")
   fotosDetalle    String[]         @default([]) @map("fotos_detalle")
   descripcionesFotos String[]      @default([]) @map("descripciones_fotos")
   motor           String

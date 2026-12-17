@@ -41,6 +41,7 @@ export interface Machine {
   image: string;
   imagenFichaTecnica?: string;
   fichaTecnicaExcel?: TechnicalSheet;
+  fichaTecnicaPdf?: string;
   photos?: string[];
   photoDescriptions?: string[];
   category: string;

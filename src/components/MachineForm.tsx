@@ -27,6 +27,7 @@ const emptyForm = {
   category: "",
   imageUrl: "",
   imageFichaTecnicaUrl: "",
+  fichaTecnicaPdfUrl: "",
 };
 
 export default function MachineForm({ onClose, onSave, initialMachine }: MachineFormProps) {
@@ -46,9 +47,11 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
     category: initialMachine?.category ?? "",
     imageUrl: initialMachine?.image ?? "",
     imageFichaTecnicaUrl: initialMachine?.imagenFichaTecnica ?? "",
+    fichaTecnicaPdfUrl: initialMachine?.fichaTecnicaPdf ?? "",
   }));
   const [image, setImage] = useState("");
   const [technicalImage, setTechnicalImage] = useState("");
+  const [technicalPdf, setTechnicalPdf] = useState("");
   const [photos, setPhotos] = useState<string[]>(initialMachine?.photos ?? []);
   const [photoDescriptions, setPhotoDescriptions] = useState<string[]>(() =>
     (initialMachine?.photos ?? []).map((_, index) => initialMachine?.photoDescriptions?.[index] ?? "")
@@ -116,6 +119,32 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
     }
   };
 
+  const readTechnicalPdf = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setError("Selecciona un archivo PDF válido.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setError("El archivo PDF no puede superar los 15 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setError("No se pudo leer el archivo PDF.");
+        return;
+      }
+      setTechnicalPdf(reader.result);
+      setForm((current) => ({ ...current, fichaTecnicaPdfUrl: "" }));
+      setError("");
+    };
+    reader.onerror = () => setError("No se pudo leer el archivo PDF.");
+    reader.readAsDataURL(file);
+  };
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -179,6 +208,7 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
         image: savedImage,
         imagenFichaTecnica: savedTechnicalImage,
         fichaTecnicaExcel: technicalSheet,
+        fichaTecnicaPdf: technicalPdf || form.fichaTecnicaPdfUrl.trim() || undefined,
         photos,
         photoDescriptions: photos.map((_, index) => photoDescriptions[index] ?? ""),
         category: form.category.trim() || "Maquinaria",
@@ -310,7 +340,7 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
 
           <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
             <p className="text-sm font-semibold text-slate-700">Ficha técnica detallada</p>
-            <p className="mt-1 text-xs text-slate-500">Puedes agregar una imagen, un archivo Excel o ambos. Cada opción se conserva por separado.</p>
+            <p className="mt-1 text-xs text-slate-500">Puedes agregar una imagen, un archivo Excel, un PDF o combinarlos. Cada opción se conserva por separado.</p>
             <div className="mt-3 grid gap-3">
               <div className="rounded-lg border border-slate-200 bg-white p-3">
                 <p className="text-xs font-semibold text-slate-600">Imagen de la ficha técnica</p>
@@ -341,6 +371,24 @@ export default function MachineForm({ onClose, onSave, initialMachine }: Machine
                   <div className="max-h-64 overflow-auto">
                     <TechnicalSheetTable sheet={technicalSheet} />
                   </div>
+                </div>}
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-white p-3">
+                <p className="text-xs font-semibold text-slate-600">Archivo PDF de la ficha técnica</p>
+                <p className="mt-1 text-xs text-slate-500">Sube el PDF o pega una URL pública. El documento se mostrará en la ficha de la proforma.</p>
+                <label className="mt-2 block text-xs font-medium text-slate-500">Subir archivo PDF (máximo 15 MB)
+                  <input type="file" accept=".pdf,application/pdf" onChange={readTechnicalPdf} className="mt-1.5 block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-corporate-blue" />
+                </label>
+                <label className="mt-3 block text-xs font-medium text-slate-500">O pegar URL del PDF
+                  <input type="url" name="fichaTecnicaPdfUrl" value={form.fichaTecnicaPdfUrl} onChange={(event) => { updateForm(event); setTechnicalPdf(""); }} placeholder="https://..." className={inputClass} />
+                </label>
+                {(technicalPdf || form.fichaTecnicaPdfUrl) && <div className="mt-3">
+                  <iframe
+                    src={technicalPdf || form.fichaTecnicaPdfUrl}
+                    title="Vista previa del PDF de la ficha técnica"
+                    className="h-64 w-full rounded-lg border border-slate-200 bg-slate-100"
+                  />
+                  <button type="button" onClick={() => { setTechnicalPdf(""); setForm((current) => ({ ...current, fichaTecnicaPdfUrl: "" })); }} className="mt-2 text-xs font-semibold text-red-600 hover:underline">Quitar PDF</button>
                 </div>}
               </div>
             </div>

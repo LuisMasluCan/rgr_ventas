@@ -136,6 +136,10 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
       throw new HttpError(400, 'El campo "fichaTecnicaUrl" debe ser texto o null.');
     }
     const fichaExcel = technicalSheet(body.fichaTecnicaExcel);
+    const fichaPdf = body.fichaTecnicaPdf;
+    if (fichaPdf !== undefined && fichaPdf !== null && (typeof fichaPdf !== "string" || fichaPdf.length > 20_000_000)) {
+      throw new HttpError(400, 'El campo "fichaTecnicaPdf" debe ser una URL o un PDF válido.');
+    }
     const quantity = body.cantidad === undefined ? 1 : requiredNumber(body, "cantidad");
     if (!Number.isInteger(quantity) || quantity < 0) {
       throw new HttpError(400, 'El campo "cantidad" debe ser un entero no negativo.');
@@ -153,6 +157,7 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
       imagenUrl: requiredString(body, "imagenUrl"),
       fichaTecnicaUrl: ficha ?? null,
       fichaTecnicaExcel: fichaExcel === null ? Prisma.DbNull : fichaExcel,
+      fichaTecnicaPdf: fichaPdf ?? null,
       fotosDetalle: photos,
       descripcionesFotos: photoDescriptions,
       cantidad: quantity,
@@ -193,6 +198,7 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
     imagenUrl?: string;
     fichaTecnicaUrl?: string | null;
     fichaTecnicaExcel?: Prisma.InputJsonValue | typeof Prisma.DbNull;
+    fichaTecnicaPdf?: string | null;
     fotosDetalle?: string[];
     descripcionesFotos?: string[];
     cantidad?: number;
@@ -218,6 +224,12 @@ async function maquinariasHandler(req: ApiRequest, res: ApiResponse): Promise<vo
   if (body.fichaTecnicaExcel !== undefined) {
     const fichaExcel = technicalSheet(body.fichaTecnicaExcel);
     updates.fichaTecnicaExcel = fichaExcel === null ? Prisma.DbNull : fichaExcel;
+  }
+  if (body.fichaTecnicaPdf !== undefined) {
+    if (body.fichaTecnicaPdf !== null && (typeof body.fichaTecnicaPdf !== "string" || body.fichaTecnicaPdf.length > 20_000_000)) {
+      throw new HttpError(400, 'El campo "fichaTecnicaPdf" debe ser una URL o un PDF válido.');
+    }
+    updates.fichaTecnicaPdf = body.fichaTecnicaPdf;
   }
   if (body.fotosDetalle !== undefined) updates.fotosDetalle = imageArray(body.fotosDetalle);
   if (body.descripcionesFotos !== undefined) {

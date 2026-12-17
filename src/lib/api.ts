@@ -18,6 +18,7 @@ interface ApiMachine {
   imagenUrl: string;
   fichaTecnicaUrl: string | null;
   fichaTecnicaExcel: TechnicalSheet | null;
+  fichaTecnicaPdf: string | null;
   fotosDetalle: string[];
   descripcionesFotos?: string[] | null;
   cantidad: number;
@@ -84,6 +85,7 @@ function mapMachine(machine: ApiMachine): Machine {
     image: machine.imagenUrl,
     imagenFichaTecnica: machine.fichaTecnicaUrl ?? undefined,
     fichaTecnicaExcel: machine.fichaTecnicaExcel ?? undefined,
+    fichaTecnicaPdf: machine.fichaTecnicaPdf ?? undefined,
     photos: machine.fotosDetalle ?? [],
     photoDescriptions: Array.from(
       { length: machine.fotosDetalle?.length ?? 0 },
@@ -252,6 +254,7 @@ function toApiMachine(machine: MachineInput) {
     imagenUrl: machine.image,
     fichaTecnicaUrl: machine.imagenFichaTecnica ?? null,
     fichaTecnicaExcel: machine.fichaTecnicaExcel ?? null,
+    fichaTecnicaPdf: machine.fichaTecnicaPdf ?? null,
     fotosDetalle: machine.photos ?? [],
     descripcionesFotos: Array.from(
       { length: machine.photos?.length ?? 0 },

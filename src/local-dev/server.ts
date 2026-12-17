@@ -38,7 +38,7 @@ function route(handler: ApiHandler): RequestHandler {
 
 const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "4mb" }));
+app.use(express.json({ limit: "25mb" }));
 
 app.all("/api/health", route(handleHealth));
 app.all("/api/auth", route(handleAuth));
